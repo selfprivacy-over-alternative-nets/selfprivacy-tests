@@ -60,11 +60,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796936541,
-        "narHash": "sha256-U0zmITwKcoV7M+ham2Ll7AciV3GJp2oPHlTXKxO+h+8=",
+        "lastModified": 1797422476,
+        "narHash": "sha256-5LZOTPd36hN1w3K500hNGxTNvrMUawWBLnPe4OUnc3I=",
         "ref": "tor-support",
-        "rev": "19be1573131c1605123a3995a4d8d51f0a607326",
-        "revCount": 2124,
+        "rev": "6795d47b20d9b976122495c64adb65cd488ee73e",
+        "revCount": 2125,
         "type": "git",
         "url": "https://github.com/selfprivacy-over-alternative-nets/selfprivacy-api.git"
       },
