@@ -4,7 +4,7 @@
 # Prerequisites (Ubuntu):
 #   sudo usermod -aG kvm $USER  (log out/in after)
 #   kvm-ok                       (must print "KVM acceleration can be used")
-#   ./scripts/requirements.sh --app-android  (from Manager repo)
+#   ./scripts/requirements.sh --app-android  (from the installer's repo, selfprivacy-installer)
 #
 # Prerequisites (NixOS):
 #   boot.kernelModules = [ "kvm-amd" ]  (or kvm-intel) in configuration.nix
@@ -73,6 +73,6 @@ fi
 
 echo ""
 echo "Ready. Deploy the app with:"
-echo "  cd Manager-Ubuntu-SelfPrivacy-Over-Tor && ./build-and-run.sh --app-android"
+echo "  cd selfprivacy-installer && ./build-and-run.sh --app-android"
 echo ""
 echo "NOTE: Flutter app must use localhost:$SOCKS_PORT for SOCKS proxy (not 10.0.2.2)."

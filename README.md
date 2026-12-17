@@ -2,7 +2,7 @@
 
 ## The runner: `./dash` (since 2026-12-17)
 `./dash` here runs, times and records the tests of every level and makes the recordings the site shows. It needs the installer's
-clone beside this one (`../Manager-Ubuntu-SelfPrivacy-Over-Tor`: its `dash` is this runner's engine) and, to publish, a clone of
+clone beside this one (`../selfprivacy-installer`: its `dash` is this runner's engine) and, to publish, a clone of
 the public `testresults` repo in `testresults/`.
 
 ```bash
@@ -28,7 +28,7 @@ Test infrastructure for the SelfPrivacy-over-Tor and SelfPrivacy-HTTPS projects.
 
 ### How the levels map to the usage scenarios
 
-The Manager repo (`Manager-Ubuntu-SelfPrivacy-Over-Tor`) documents the supported deployment
+The installer's repo (`selfprivacy-installer`) documents the supported deployment
 scenarios — **Method 1** (Ubuntu + VirtualBox backend, scenarios **S.A**) and **Method 2** (native
 NixOS backend, scenarios **S.B / S.C**), with the app on Linux or Android (**S.D**). The test levels
 cover them as follows:
@@ -151,8 +151,8 @@ dash shows the drives, you type ERASE, the stick is written, you start the serve
 BY ITSELF — nothing is typed on the server. Add a route to make it reachable in the same run (its secrets are asked
 hidden, or read from KeePass), `--wifi <SSID>` for a server on wifi:
 ```sh
-./dash run install --to-usb <USB_STICK_PATH> --domain <YOUR_DOMAIN>
-./dash run install --to-usb <USB_STICK_PATH> --domain <YOUR_DOMAIN> --reach cloudflare --name buy --keepass <FILE.kdbx>
+./selfprivacy install --to-usb <USB_STICK_PATH> --domain <YOUR_DOMAIN>
+./selfprivacy install --to-usb <USB_STICK_PATH> --domain <YOUR_DOMAIN> --reach cloudflare --name buy --keepass <FILE.kdbx>
 ```
 Every option and route: `test_matrix.md` § USB stick.
 
@@ -165,8 +165,8 @@ computer's network ports straight to the server, or the server's cable in your r
 the server from the network (its boot menu: "network", "PXE" or "IPv4"); from then on it is the stick's install. No key, MAC,
 address or flake path on the line; one sudo password (the network boot), everything put back afterwards:
 ```sh
-./dash run install --over-cable <NETWORK_PORT> --domain <YOUR_DOMAIN>     # e.g. enp0s31f6; dash shows the ports
-./dash run install --over-wifi <WIFI_PORT> --domain <YOUR_DOMAIN>         # this computer on your router's wifi, e.g. wlp0s20f3
+./selfprivacy install --over-cable <NETWORK_PORT> --domain <YOUR_DOMAIN>     # e.g. enp0s31f6; dash shows the ports
+./selfprivacy install --over-wifi <WIFI_PORT> --domain <YOUR_DOMAIN>         # this computer on your router's wifi, e.g. wlp0s20f3
 ```
 Every option and route as on the stick's line: `test_matrix.md` § LAN cable / § Wifi.
 
@@ -320,7 +320,7 @@ docs/                    diagram SOURCES (edit the .py/.json, NOT the .svg) + re
 tools/
   e2e_install_usb.sh     the install line's chain: a stick (--to-usb) or the same installer over the network
                          (--over-cable / --over-wifi: netboot_lib.sh + netboot_serve.py, the boot server; VM test:
-                         bash tools/test_netboot_vm.sh --flake <Manager's backend>)
+                         bash tools/test_netboot_vm.sh --flake <the installer's backend>)
   e2e_install_native_ethernet.sh · retarget_device.sh   the old cable install (the deployer's netboot rig): no line uses it
   verify_install_native_ethernet.py                     off-LAN "from anywhere" install verifier
   make_keepass_db.sh     per-deploy secrets DB (git-ignored under state/keepass)

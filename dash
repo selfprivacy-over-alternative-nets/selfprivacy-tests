@@ -10,7 +10,7 @@
   ./dash here | rerecord | l3-baseline | vm-reset | vm-up
   ./dash spec [--check]             tests-spec.json: what the site may rely on
 
-The ENGINE is the installer's dash (Manager-Ubuntu-SelfPrivacy-Over-Tor/dash, in its clone beside this one; SP_INSTALLER_DIR:
+The ENGINE is the installer's program (selfprivacy-installer/selfprivacy, in its clone beside this one; SP_INSTALLER_DIR:
 another place): this file loads it first, into this same namespace, and adds the tests' commands and the code only they use.
 Results go to testresults/ here (a clone of the public testresults repo; without it data/results.jsonl). Until 2026-12-17 this
 was one program in dev-dashboard (its history: this file's `git log`).
@@ -22,28 +22,29 @@ import sys
 def _find_installer():
     """The installer's clone: SP_INSTALLER_DIR, else beside this clone, else beside the main checkout this worktree is of."""
     here = os.path.dirname(os.path.abspath(__file__))
-    cands = [os.environ.get("SP_INSTALLER_DIR"), os.path.join(os.path.dirname(here), "Manager-Ubuntu-SelfPrivacy-Over-Tor")]
+    cands = [os.environ.get("SP_INSTALLER_DIR"), os.path.join(os.path.dirname(here), "selfprivacy-installer")]
     try:
         import subprocess as _sp
         common = _sp.run(["git", "-C", here, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True,
                          text=True).stdout.strip()
         if common:
-            cands.append(os.path.join(os.path.dirname(os.path.dirname(common)), "Manager-Ubuntu-SelfPrivacy-Over-Tor"))
+            cands.append(os.path.join(os.path.dirname(os.path.dirname(common)), "selfprivacy-installer"))
     except OSError:
         pass
     for c in cands:
-        if c and os.path.isfile(os.path.join(c, "dash")):
+        if c and os.path.isfile(os.path.join(c, "selfprivacy")):
             return os.path.abspath(c)
-    sys.exit("dash (the tests): the installer's dash is not found — clone Manager-Ubuntu-SelfPrivacy-Over-Tor beside this clone "
+    sys.exit("dash (the tests): the installer (selfprivacy) is not found — clone selfprivacy-installer beside this clone "
              "(or name its folder in SP_INSTALLER_DIR)")
 
 
 INSTALLER_DIR = _find_installer()
-_SP_ENGINE_FILE = os.path.join(INSTALLER_DIR, "dash")
+_SP_ENGINE_FILE = os.path.join(INSTALLER_DIR, "selfprivacy")
 _SP_ENGINE_ONLY = True   # (its own `if __name__ == "__main__"` stays quiet: this file's main runs)
 with open(_SP_ENGINE_FILE, encoding="utf-8") as _f:
     exec(compile(_f.read(), _SP_ENGINE_FILE, "exec"))
 del _f
+PROG = "./dash"   # the engine's hints name the program that runs: this one (req 232)
 
 # ── what only the tests use ───────────────────────────────────────────────────────────────────────────────────────────────────
 SERVER_LEVELS = ("pf", "v6pf")   # the levels where the box itself has the tunnel
@@ -372,10 +373,11 @@ def publish_findings(text, deny, patterns):
 
 
 PUBLISH_WRITERS = ("run", "record", "here", "rerecord", "wrap")   # the dash commands that write results (record: between its runs too)
+PUBLISH_PROGS = {"dash": PUBLISH_WRITERS, "selfprivacy": ("run", "install")}   # … and the installer's (req 232)
 
 
 def other_dash_runs(tr=None):
-    """The dash processes going now that write into testresults (`dash run`, `dash record` …), other than this one: [(pid, command)].
+    """The dash processes going now that write into testresults (`dash run`, `dash record` …, the installer's `selfprivacy install`), other than this one: [(pid, command)].
     With `tr`, only those whose dash has THAT testresults beside it — a worktree's dash has none and writes into its own data/; one
     whose folder cannot be read is counted."""
     out = []
@@ -387,9 +389,13 @@ def other_dash_runs(tr=None):
         except OSError:
             continue
         for i, a in enumerate(argv[:3]):
-            if os.path.basename(a) == "dash" and argv[i + 1:i + 2] and argv[i + 1] in PUBLISH_WRITERS:
+            prog = os.path.basename(a)
+            if prog in PUBLISH_PROGS and argv[i + 1:i + 2] and argv[i + 1] in PUBLISH_PROGS[prog]:
                 try:
-                    beside = os.path.join(os.path.dirname(os.path.join(os.readlink(f"/proc/{p}/cwd"), a)), "testresults")
+                    folder = os.path.dirname(os.path.join(os.readlink(f"/proc/{p}/cwd"), a))
+                    beside = os.path.join(folder, "testresults")
+                    if prog == "selfprivacy" and not os.path.isdir(beside):   # the installer writes into the tests' clone beside it
+                        beside = os.path.join(os.path.dirname(folder), "selfprivacy-tests", "testresults")
                 except OSError:
                     beside = None
                 if not tr or beside is None or os.path.realpath(beside) == os.path.realpath(tr):
@@ -478,7 +484,7 @@ def cmd_publish(args):
 # ── `here`: run everything this (Ubuntu) host can, end-to-end ─────────────────
 VM_NAME = "SelfPrivacy-Tor-Test"
 DEV_TOKEN = "throwaway-vm-test-token-public"
-FLUTTER_APP_DIR = "../Manager-Ubuntu-SelfPrivacy-Over-Tor/flutter-app/selfprivacy.org.app"
+FLUTTER_APP_DIR = "../selfprivacy-installer/flutter-app/selfprivacy.org.app"
 
 
 def _vm_running():
@@ -581,7 +587,7 @@ def preflight(do_sudo):
         print(f"    {AMBER}→ tor not found/failed. Install it: {CYAN}sudo apt install tor{OFF}{AMBER}, "
               f"or start manually: {CYAN}tor &{OFF}")
     if not flutter:
-        print(f"    {AMBER}→ app build deps: {CYAN}(cd ../Manager-Ubuntu-SelfPrivacy-Over-Tor && ./scripts/requirements.sh --app-linux){OFF}")
+        print(f"    {AMBER}→ app build deps: {CYAN}(cd ../selfprivacy-installer && ./scripts/requirements.sh --app-linux){OFF}")
     return {"vbox": vbox, "flutter": flutter, "ssh": ssh, "display": disp, "tor": tor}
 
 
@@ -1519,7 +1525,7 @@ def cmd_here(args):
 
     # One-time app build deps (Flutter + Linux toolchain) via the Manager's own script.
     if args.setup:
-        mgr = os.path.normpath(os.path.join(ROOT, "../Manager-Ubuntu-SelfPrivacy-Over-Tor"))
+        mgr = os.path.normpath(os.path.join(ROOT, "../selfprivacy-installer"))
         print(f"{BOLD}setup{OFF}: {mgr}/scripts/requirements.sh --app-linux (apt/sudo, one-time)")
         subprocess.run("./scripts/requirements.sh --app-linux", shell=True, cwd=mgr)
         # Xvfb: for reliable headless UI recording on Wayland (x11grab of :0 captures black there).
@@ -1773,7 +1779,7 @@ def tests_commands(sub):
 
 
 tests_commands.description = ("run, time and record the SelfPrivacy tests (L1–L3, the recordings, the published "
-                              "results) — on the installer's dash as its engine")
+                              "results) — on the installer's program (selfprivacy) as its engine")
 
 
 if __name__ == "__main__":

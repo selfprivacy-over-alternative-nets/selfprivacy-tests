@@ -1,11 +1,11 @@
-# selfprivacy-tor-tests — notes for Claude
+# selfprivacy-tests — notes for Claude
 
 The integration tests of SelfPrivacy-over-Tor and SelfPrivacy-HTTPS, by level (see the Levels table in `README.md`).
 Their results feed the test matrix the `dev-dashboard` site shows; the runner (`./dash`) is here since 2026-12-17.
 
 - ⛔ Only full, from-scratch, new-user runs count as a test result (the cardinal testing rule).
 - Commands are written in full, with every argument explicit — no hidden defaults that change what is tested.
-- The `manager` flake input pins the `Manager-Ubuntu-SelfPrivacy-Over-Tor` repo; bump it with `nix flake update` when
+- The `manager` flake input pins the `selfprivacy-installer` repo; bump it with `nix flake update` when
   that repo changes.
 
 The work's context — handovers, decisions, Claude's memory — is in the private repo `selfprivacy-context`, cloned next to
@@ -16,7 +16,7 @@ with `python3 ../selfprivacy-context/tools/scan_sensitive.py --deny /home/a/self
 - **What it is.** `dash` here runs, times and records the tests: `./dash run L1.* | L2.* | L3.* …`, `wrap`, `report`, `record`,
   `publish`, `here`, `rerecord`, `l3-baseline`, `vm-reset`, `vm-up`, `list`, `spec`. Its catalog: `catalog.json` here (levels,
   tests, flows, networks, its own setups); the installer's entries come from the installer's catalog.
-- **Its engine is the installer's dash.** This `dash` loads `../Manager-Ubuntu-SelfPrivacy-Over-Tor/dash` (SP_INSTALLER_DIR:
+- **Its engine is the installer's program, `selfprivacy`.** This `dash` loads `../selfprivacy-installer/selfprivacy` (SP_INSTALLER_DIR:
   elsewhere) into its own namespace and adds what only the tests use; tests that patch `d.X` patch both. `ROOT` = this folder,
   `ENGINE_ROOT` = the installer's. An install run from here runs the installer's chain from the installer's folder.
 - **Results.** `testresults/` here (a clone of the public testresults repo; `./dash publish` pushes it, req 226), else

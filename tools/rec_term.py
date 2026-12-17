@@ -10,7 +10,7 @@ what the recording shows is what the program printed, when it printed it. `tools
 video; the text file itself is what a check can read (a real value in it is found by `scan_sensitive.py`, as in any other file).
 
 The plan (JSON):
-    {"commands": ["./dash run install --to-usb … --domain example.org"],      typed at the prompt, in this order
+    {"commands": ["./selfprivacy install --to-usb … --domain example.org"],      typed at the prompt, in this order
      "answers":  [{"expect": "<regex>", "send": "<text>", "enter": true,     typed when the regex shows in the output since the
                    "max": 3, "wait": 1.2, "hidden": false, "name": "…"}],     last answer; `max` = how often it may be given
                  {"expect": "<regex>", "run": ["program", "arg"], "name": …}], a thing done BY HAND at that moment (the stick taken

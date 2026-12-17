@@ -14,7 +14,7 @@ server whose screen is recorded too, with made-up values. One command makes them
     ./dash record status                     which recordings are older than the code on GitHub
 
 What one recording is (kind `install`):
-  1. a fresh workspace: the installer (Manager), the API and the tests cloned from GitHub side by side (under ~/.cache/sp-rec/ws), at GitHub's
+  1. a fresh workspace: the installer (selfprivacy-installer), the API and the tests cloned from GitHub side by side (under ~/.cache/sp-rec/ws), at GitHub's
      main — the code a new user gets, and the code the install line itself insists on;
   2. the "server": a VirtualBox VM with a blank disk (tools/rec_vm.sh), switched on by the chain's own hook once the stick's image
      is written (SP_STICK_FILE / SP_STICK_READY, as tools/test_usb_vm.sh does) — VirtualBox records its screen;
@@ -40,14 +40,14 @@ REPO = os.path.dirname(HERE)
 def _installer_dir():
     """The installer's clone — its tools draw the recordings (rec_render.py) and ask DNS (dns_wire.py): SP_INSTALLER_DIR, else beside
     this clone, else beside the main checkout this worktree is of (the repo split of 2026-12-17)."""
-    cands = [os.environ.get("SP_INSTALLER_DIR"), os.path.join(os.path.dirname(REPO), "Manager-Ubuntu-SelfPrivacy-Over-Tor")]
+    cands = [os.environ.get("SP_INSTALLER_DIR"), os.path.join(os.path.dirname(REPO), "selfprivacy-installer")]
     p = subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True)
     if p.returncode == 0 and p.stdout.strip():
-        cands.append(os.path.join(os.path.dirname(os.path.dirname(p.stdout.strip())), "Manager-Ubuntu-SelfPrivacy-Over-Tor"))
+        cands.append(os.path.join(os.path.dirname(os.path.dirname(p.stdout.strip())), "selfprivacy-installer"))
     for c in cands:
         if c and os.path.isfile(os.path.join(c, "tools", "rec_render.py")):
             return os.path.abspath(c)
-    raise SystemExit("record.py: the installer's clone (Manager-Ubuntu-SelfPrivacy-Over-Tor) is not beside this one — clone it there, or name it in SP_INSTALLER_DIR")
+    raise SystemExit("record.py: the installer's clone (selfprivacy-installer) is not beside this one — clone it there, or name it in SP_INSTALLER_DIR")
 
 
 INSTALLER_TOOLS = os.path.join(_installer_dir(), "tools")
@@ -56,9 +56,9 @@ SCENARIOS = os.path.join(REPO, "docs", "recordings", "scenarios.json")
 WORK = os.path.expanduser(os.environ.get("SP_REC_WORK", "~/.cache/sp-rec"))
 GITHUB = "https://github.com/selfprivacy-over-alternative-nets/"
 REPOS = [   # folder, GitHub name, branch — side by side, as the installer's catalog (project_repos) expects them
-    ("Manager-Ubuntu-SelfPrivacy-Over-Tor", "Manager-Ubuntu-SelfPrivacy-over-alternative-nets", "main"),   # the installer: the line is typed there
+    ("selfprivacy-installer", "selfprivacy-installer", "main"),   # the installer: the line is typed there
     ("selfprivacy-api", "selfprivacy-api", "main"),
-    ("selfprivacy-tor-tests", "selfprivacy-tor-tests", "main"),   # the app's flows (flutter/)
+    ("selfprivacy-tests", "selfprivacy-tests", "main"),   # the app's flows (flutter/)
 ]
 MGR = REPOS[0][0]
 COLS, ROWS = 110, 32
@@ -147,9 +147,9 @@ def empty_gitlinks(repo):
 
 
 def short(folder):
-    """A checkout's name as the recordings say it: backend (the Manager repo: the installer), api, tests, app — and dev-dashboard in
+    """A checkout's name as the recordings say it: backend (the installer's repo, selfprivacy-installer), api, tests, app — and dev-dashboard in
     a recording made before the repo split of 2026-12-17."""
-    return "tests" if folder == "selfprivacy-tor-tests" else "backend" if folder.startswith("Manager") else "api" if folder == "selfprivacy-api" else "app" if folder.endswith(".app") else folder
+    return "tests" if folder == "selfprivacy-tests" else "backend" if folder == "selfprivacy-installer" or folder.startswith("Manager") else "api" if folder == "selfprivacy-api" else "app" if folder.endswith(".app") else folder
 
 
 def lsblk_shim(rw, stick):
@@ -357,7 +357,7 @@ ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b
 
 
 def app_address(cast):
-    """The address the install line named for the app at its end — `./dash app --domain <host> [--apex|--no-apex] …` in its *Commands
+    """The address the install line named for the app at its end — `./selfprivacy app --domain <host> [--apex|--no-apex] …` in its *Commands
     for this server* (req 201) —, read from the recorded terminal: {"domain", "apex", "onion"}, or {} when the line did not get there.
     A route names the server (the quick tunnel's random name, the onion address): the app of that recording is built for THAT, as a
     person would build it, not for the placeholder the stick was written with."""
@@ -372,7 +372,7 @@ def app_address(cast):
             if len(e) == 3 and e[1] == "o":
                 text.append(e[2])
     last = None
-    for last in re.finditer(r"\./dash app --domain (\S+)(?: (--apex|--no-apex))?", ANSI.sub("", "".join(text))):
+    for last in re.finditer(r"\./(?:selfprivacy|dash) app --domain (\S+)(?: (--apex|--no-apex))?", ANSI.sub("", "".join(text))):
         pass
     if not last:
         return {}
@@ -553,7 +553,7 @@ def record_app(sc, r, a):
     if p.returncode != 0 or len(token) < 20:
         raise SystemExit("the server's API token could not be read over SSH (%s)" % (p.stderr.strip() or "nothing came back"))
     # the address the app is built for: the one the install line named at its end (app_address) — the made-up domain, or the name a
-    # route gave the server (the quick tunnel's, at the name itself: --apex; the onion address: through Tor, as ./dash app builds it)
+    # route gave the server (the quick tunnel's, at the name itself: --apex; the onion address: through Tor, as ./selfprivacy app builds it)
     ways = tor_ways(sc, r)
     at, apex, onion = app_target(ways, info, dom)
     made_up = not onion and (at == sc["domain"] or at.endswith("." + sc["domain"]))   # in no DNS: the forwarder names it for the app
@@ -573,14 +573,14 @@ def record_app(sc, r, a):
         if not pin:
             raise SystemExit("%s was not named %s three times in a row within 15 minutes — the tunnel is not there" % (host, where))
         under = "%s=%s" % (host, pin[0])   # for the app only: that one name to the address its zone gives, whatever a resolver here says
-    defs = os.path.join(rw, "app-defines.json")   # (the values the app is built with: a file only this user reads, as ./dash app does)
+    defs = os.path.join(rw, "app-defines.json")   # (the values the app is built with: a file only this user reads, as ./selfprivacy app does)
     with open(os.open(defs, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(defines, f)
     flows = r["flows"]
-    src = os.path.join(ws, "selfprivacy-tor-tests", "flutter")
+    src = os.path.join(ws, "selfprivacy-tests", "flutter")
     for fl in flows:
         if not os.path.isfile(os.path.join(src, fl["flow"] + "_flow_test.dart")):
-            raise SystemExit("no flow %s (selfprivacy-tor-tests/flutter/%s_flow_test.dart)" % (fl["flow"], fl["flow"]))
+            raise SystemExit("no flow %s (selfprivacy-tests/flutter/%s_flow_test.dart)" % (fl["flow"], fl["flow"]))
     tmp = os.path.join(WORK, "tmp", rid)          # (/tmp is memory on this computer: the build's temporary files go to the disk)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)

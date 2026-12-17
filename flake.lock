@@ -9,11 +9,11 @@
         "rev": "e32a1e187ca3af23b575ada2683e2de96dc81bee",
         "revCount": 102,
         "type": "git",
-        "url": "https://github.com/selfprivacy-over-alternative-nets/Manager-Ubuntu-SelfPrivacy-Over-alternative-nets.git"
+        "url": "https://github.com/selfprivacy-over-alternative-nets/selfprivacy-installer.git"
       },
       "original": {
         "type": "git",
-        "url": "https://github.com/selfprivacy-over-alternative-nets/Manager-Ubuntu-SelfPrivacy-Over-alternative-nets.git"
+        "url": "https://github.com/selfprivacy-over-alternative-nets/selfprivacy-installer.git"
       }
     },
     "nixpkgs": {

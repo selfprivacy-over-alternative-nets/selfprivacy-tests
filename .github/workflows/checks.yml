@@ -1,6 +1,6 @@
 # The tests' checks (the repo split of 2026-12-17, req 230) — on every push to main, every pull request and once a week:
 #   1. tests-spec.json is what the code, the catalog and the recordings' list say (./dash spec --check)
-#   2. the tests' own tests (tools/test_*.py), on the installer's main (Manager, beside: this dash's engine)
+#   2. the tests' own tests (tools/test_*.py), on the installer's main (selfprivacy-installer, beside: this dash's engine)
 #   3. the site (dev-dashboard) against THIS commit: its catalog written from this commit's spec, its matrix and story steps checked
 # (The L2 nixosTests run in ci.yml.)
 name: checks
@@ -23,12 +23,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: selfprivacy-tor-tests
+          path: selfprivacy-tests
       - name: The installer beside it (this dash's engine)
         uses: actions/checkout@v4
         with:
-          repository: selfprivacy-over-alternative-nets/Manager-Ubuntu-SelfPrivacy-over-alternative-nets
-          path: Manager-Ubuntu-SelfPrivacy-Over-Tor
+          repository: selfprivacy-over-alternative-nets/selfprivacy-installer
+          path: selfprivacy-installer
       - name: The site's repo beside it
         uses: actions/checkout@v4
         with:
@@ -44,10 +44,10 @@ jobs:
           python3 -m pip install -q playwright pillow
           python3 -m playwright install --with-deps chromium
       - name: tests-spec.json is what the code says
-        working-directory: selfprivacy-tor-tests
+        working-directory: selfprivacy-tests
         run: ./dash spec --check
       - name: The tests' tests
-        working-directory: selfprivacy-tor-tests
+        working-directory: selfprivacy-tests
         run: bash .github/run-tests.sh ./dash
       - name: The site with this spec (the matrix, the recordings' list)
         if: always()

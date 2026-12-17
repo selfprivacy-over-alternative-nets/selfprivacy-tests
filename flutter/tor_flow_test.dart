@@ -1,7 +1,7 @@
 // Automated flow (dashboard-owned) — THE SECOND WAY IN, AS THE APP SHOWS IT (req 214; verify item 30, req 227).
 // What this fork changed in the app, for `./dash record`'s app recordings: the developers see it, not only upstream's screens.
 // The server's ways in are TOR_WAYS (record.py reads them from the server's install line); the address the app is built for is
-// the one ./dash app gets (HTTPS_DOMAIN [+ HTTPS_APEX], or ONION_DOMAIN for a server whose one way in is Tor):
+// the one ./selfprivacy app gets (HTTPS_DOMAIN [+ HTTPS_APEX], or ONION_DOMAIN for a server whose one way in is Tor):
 //
 // TOR_WAYS=both — a name AND an onion address: the app starts on the name, over the internet. Once it has learnt the onion address
 //                 FROM THE SERVER, the globe shows top right; the sheet names both ways; Tor chosen → the icon is a lock, the

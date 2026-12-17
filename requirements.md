@@ -1,7 +1,7 @@
 # Requirements — the tests
 
 Numbered across the three repos since the repo split of 2026-12-17 (req 230): a number is never used twice, and a new requirement takes the highest number in all three + 1. Here: 1–18, 30–51, 65–66, 77–92, 98–116, 159, 189, 191, 204, 219, 221, 223–224, 226–227. The others:
-- Manager-Ubuntu-SelfPrivacy-Over-Tor/requirements.md: 19–29, 70–73, 117–158, 160–164, 167, 190, 192–199, 201–203, 205–218, 220, 225, 228, 231
+- selfprivacy-installer/requirements.md: 19–29, 70–73, 117–158, 160–164, 167, 190, 192–199, 201–203, 205–218, 220, 225, 228, 231–232
 - dev-dashboard/requirements.md: 52–64, 67–69, 74–76, 93–97, 165–166, 168–188, 200, 222, 229–230
 - dev-dashboard/flow_requirements.md: the setup diagram's (FR#)
 

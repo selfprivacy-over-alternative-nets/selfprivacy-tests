@@ -38,7 +38,7 @@ each `git` below with `nix shell nixpkgs#git -c`.
 ```bash
 cd ~
 git clone --branch tor-support https://github.com/selfprivacy-over-alternative-nets/selfprivacy-api.git
-git clone https://github.com/selfprivacy-over-alternative-nets/selfprivacy-tor-tests.git
+git clone https://github.com/selfprivacy-over-alternative-nets/selfprivacy-tests.git
 ```
 
 **Run the tests** — each box below is one real command; paste and run it (these run the tests,
@@ -50,11 +50,11 @@ cd ~/selfprivacy-api && nix run .#pytest-vm -- tests/test_onion_routing.py -v
 ```
 Group 2 — private, over Tor (~10–25 min):
 ```bash
-cd ~/selfprivacy-tor-tests && nix build .#checks.x86_64-linux.tor-integration --no-link -L
+cd ~/selfprivacy-tests && nix build .#checks.x86_64-linux.tor-integration --no-link -L
 ```
 Group 3 — normal domain (~5–15 min):
 ```bash
-cd ~/selfprivacy-tor-tests && nix build .#checks.x86_64-linux.https-integration --no-link -L
+cd ~/selfprivacy-tests && nix build .#checks.x86_64-linux.https-integration --no-link -L
 ```
 The very first run also builds the server from source (one-time, +20–40 min).
 

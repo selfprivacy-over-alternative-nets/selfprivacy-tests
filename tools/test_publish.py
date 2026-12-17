@@ -131,7 +131,7 @@ check("nothing waiting: 0, says so, no commit", rc == 0 and "nothing new" in sai
 open(os.path.join(tr, "results.jsonl"), "a").write('{"run_id": "r1", "error": "%s unreachable at %s"}\n' % (DOMAIN, LAN1))
 open(os.path.join(tr, "logs", "r1.log"), "w").write(raw)
 open(os.path.join(tr, "media", "r1.cli.cast"), "w").write(f"{DOMAIN}\n")
-d.other_dash_runs = lambda *a: [(4242, "python3 ./dash run install --to-usb /media/demo/USB-STICK")]
+d.other_dash_runs = lambda *a: [(4242, "python3 ./selfprivacy install --to-usb /media/demo/USB-STICK")]
 rc, said = publish()
 check("a run going: refused, names it, nothing written", rc == 1 and "4242" in said and git("rev-parse", "main", cwd=remote) == head0
       and DOMAIN in open(os.path.join(tr, "logs", "r1.log")).read(), said)
@@ -180,6 +180,20 @@ try:
     elsewhere = {pid for pid, _ in other_dash_runs(tr)}
     check("with a testresults: a dash that has it beside it is counted, one of another checkout (a worktree) is not",
           {procs[0].pid, procs[2].pid} <= mine and not ({procs[0].pid, procs[2].pid} & elsewhere), (mine, elsewhere))
+finally:
+    for p in procs:
+        p.kill(); p.wait()
+
+print("== 5b. other_dash_runs: an install from the installer's clone (./selfprivacy install) writes into this testresults")
+inst = os.path.join(tmp, "lay", "selfprivacy-installer", "selfprivacy"); os.makedirs(os.path.dirname(inst))
+tr2 = os.path.join(tmp, "lay", "selfprivacy-tests", "testresults"); os.makedirs(tr2)
+open(inst, "w").write("import time\ntime.sleep(30)\n")
+procs = [subprocess.Popen([sys.executable, inst, *a]) for a in (["install", "--to-usb", "x"], ["app", "--domain", "x"])]
+time.sleep(0.5)
+try:
+    seen = {pid for pid, _ in other_dash_runs(tr2)}
+    check("an install of the installer beside it is counted; its app (writes nothing) is not",
+          procs[0].pid in seen and procs[1].pid not in seen, seen)
 finally:
     for p in procs:
         p.kill(); p.wait()

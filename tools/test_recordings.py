@@ -242,7 +242,7 @@ def test_record(tmp):
         if kind == "install":
             line = r["line"].format(stick=sc["stick"]["path"], domain=sc["domain"])
             # the made-up domain, or — where a route names the server (--reach onion / tailscale / cloudflare trycf) — the placeholder
-            ok &= line.startswith("./dash run install --to-usb ") and (sc["domain"] in line or ("--reach " in line and "--domain selfprivacy.box " in line))
+            ok &= line.startswith("./selfprivacy install --to-usb ") and (sc["domain"] in line or ("--reach " in line and "--domain selfprivacy.box " in line))
         else:
             ok &= r.get("server") in ids and ids.index(r["server"]) < ids.index(r["id"]) and bool(r.get("flows"))
             ok &= all(os.path.isfile(os.path.join(REPO, "flutter", f["flow"] + "_flow_test.dart")) and f.get("text") for f in r.get("flows", []))
@@ -266,13 +266,13 @@ def test_record(tmp):
     cast = os.path.join(tmp, "app-address.cast")
     with open(cast, "w") as f:
         f.write('{"version": 2, "width": 110, "height": 32}\n')
-        for t, text in ((0.5, "\x1b[1m== Commands for this server ==\x1b[0m\r\n"), (0.6, "      \x1b[1m./dash app --domain example.org --no-apex --token \"$TOKEN\"\x1b[0m\r\n"),
-                        (0.7, "      ./dash app --domain cold-pine-1234.trycloudflare.com --apex --token \"$TOKEN\"\r\n")):
+        for t, text in ((0.5, "\x1b[1m== Commands for this server ==\x1b[0m\r\n"), (0.6, "      \x1b[1m./selfprivacy app --domain example.org --no-apex --token \"$TOKEN\"\x1b[0m\r\n"),
+                        (0.7, "      ./selfprivacy app --domain cold-pine-1234.trycloudflare.com --apex --token \"$TOKEN\"\r\n")):
             f.write(json.dumps([t, "o", text]) + "\n")
     got = record.app_address(cast)
-    check(got == {"domain": "cold-pine-1234.trycloudflare.com", "apex": True, "onion": False}, "app_address: the LAST ./dash app line the install named, its --apex read (%s)" % got)
+    check(got == {"domain": "cold-pine-1234.trycloudflare.com", "apex": True, "onion": False}, "app_address: the LAST ./selfprivacy app line the install named, its --apex read (%s)" % got)
     with open(cast, "w") as f:
-        f.write('{"version": 2}\n' + json.dumps([1.0, "o", "./dash app --domain " + "a" * 56 + ".onion --token \"$TOKEN\"\r\n"]) + "\n")
+        f.write('{"version": 2}\n' + json.dumps([1.0, "o", "./selfprivacy app --domain " + "a" * 56 + ".onion --token \"$TOKEN\"\r\n"]) + "\n")
     got = record.app_address(cast)
     check(got.get("onion") is True and got.get("apex") is False, "app_address: an onion address is one, without --apex (%s)" % got)
     with open(cast, "w") as f:
@@ -484,7 +484,7 @@ def test_record(tmp):
     finally:
         record.record_install, record.record_app, record.remove_server, record.load_scenarios = orig
         record.tor_here = tor_orig
-    check(record.short("Manager-Ubuntu-SelfPrivacy-Over-Tor") == "backend" and record.short("selfprivacy-api") == "api" and record.short("selfprivacy.org.app") == "app",
+    check(record.short("selfprivacy-installer") == "backend" and record.short("selfprivacy-api") == "api" and record.short("selfprivacy.org.app") == "app",
           "the checkouts' short names: backend, api, app")
 
 
