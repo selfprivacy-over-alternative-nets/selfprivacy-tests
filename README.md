@@ -8,7 +8,7 @@ Test infrastructure for the SelfPrivacy-over-Tor and SelfPrivacy-HTTPS projects.
 |-------|----------|-------------|
 | 1 | `selfprivacy-api/tests/` | Python unit tests (run inside the API flake) |
 | 2 | `tests/level2/` | NixOS VM tests (`pkgs.testers.runNixOSTest`) |
-| 3 | `tests/level3/` | E2E scripts for real hardware / VirtualBox |
+| 3 | dev-dashboard's `./dash` | the real app driven against a server (L3 rows of its test matrix) |
 
 ### How the levels map to the usage scenarios
 
@@ -21,10 +21,7 @@ cover them as follows:
 |-------|-----------|-----------|
 | 1 | URL/onion routing logic in the API — backend-agnostic, no VM | underpins all scenarios |
 | 2 | The **native-NixOS backend** (Tor + HTTPS modules) end-to-end in an automated NixOS VM | Method 2 backend (**S.B / S.C**) |
-| 3 | The **full stack against the real app / browser** over a Tor test net | Method 1 backend + clients (**S.A**, **S.D**); a native variant exists too |
-
-Level 3 has one script per backend method: `setup-chutney-vbox.sh` (Method 1, VirtualBox) and
-`setup-chutney-nixos-native.sh` (Method 2, native NixOS).
+| 3 | The **full stack against the real app** over Tor (dev-dashboard runs its own Chutney test net) | Method 1 backend + clients (**S.A**, **S.D**) |
 
 ## Level 1 (Python unit tests — fast, no VM)
 
@@ -78,16 +75,10 @@ backend.wait_for_unit("selfprivacy-api.service")
 # ... run individual test steps
 ```
 
-## Level 3 (E2E — manual)
+## Level 3 (E2E)
 
-Scripts in `tests/level3/` require a running VirtualBox VM created by
-the Manager's `./build-and-run.sh` script:
-
-| Script | Purpose |
-|--------|---------|
-| `setup-chutney-vbox.sh` | Start Chutney Tor network + socat bridges to VBox VM |
-| `setup-chutney-nixos-native.sh` | Same but for a native NixOS host |
-| `cleanup-socat.sh` | Stop Chutney + clean up socat processes |
+Level 3 is run by dev-dashboard's `./dash` (the L3 rows of its test matrix): it drives the real app against a
+server, over Tor through its own Chutney test net (`../chutney`) or over HTTPS.
 
 ## Android
 
