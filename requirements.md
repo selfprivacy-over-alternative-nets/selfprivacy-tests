@@ -421,7 +421,21 @@ A requirement is in the repo whose purpose it serves; the code of the engine eve
      server on VirtualBox's host-only network. But no quick tunnel gets through Mullvad: Cloudflare's tunnel edge (`region1`/`region2
      .v2.argotunnel.com`, ports 7844 and 443) answers from none of its exits (2026-12-17: se ch de dk no fi at be tried) and does
      outside it (`mullvad-exclude`). The line's cloudflared then never connects, and its public address answers 530 for the 10 minutes
-     the line waits. The virtual server's cloudflared and its Tor leave through one VirtualBox process, so they cannot be split.
-     `usb-trycf-tor` and `app-trycf-tor` (made 2026-12-17: 8 of the 10, not these two) need a moment when Tor gets in without a VPN.
+     the line waits. The virtual server's cloudflared and its Tor leave through one VirtualBox process, so Mullvad's split tunnelling
+     (per program) cannot part them — but its marks can, per address: an nftables rule the user loads (`sudo nft -f …`; gone at the
+     next reboot, or `sudo nft delete table inet sp_cf_exclude`) sends only Cloudflare's tunnel edge around the VPN:
+     ```
+     table inet sp_cf_exclude {
+       chain out {
+         type route hook output priority 0; policy accept;
+         ip daddr { 198.41.192.0/24, 198.41.200.0/24 } ct mark set 0x00000f41 meta mark set 0x6d6f6c65;
+       }
+     }
+     ```
+     With it, Mullvad on and its *Local network sharing* allowed, Tor and the quick tunnel both get through: `usb-trycf-tor` and
+     `app-trycf-tor` were made so (2026-12-17 14:35–15:03) — all 10 recordings that day.
+   - **A server with a name AND Tor** (2026-12-17): the install's end names the app twice — `./selfprivacy app --domain <name>` in
+     *Commands for this server*, then the onion one in *Second way in: Tor*. `app_address` takes the last NAME it gave, the onion address
+     only where it gave none (it took the last line, the onion: `app-trycf-tor` was built for the stick's placeholder).
    - Tests: `python3 tools/test_recordings.py` (the ways from each line, the app's address, the wait for the name, every app recording
      with the `tor` flow, every flow with the pointer route). The flows themselves only for real: `./dash record <server> <app>`.
