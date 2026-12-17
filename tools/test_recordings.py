@@ -275,6 +275,12 @@ def test_record(tmp):
         f.write('{"version": 2}\n' + json.dumps([1.0, "o", "./selfprivacy app --domain " + "a" * 56 + ".onion --token \"$TOKEN\"\r\n"]) + "\n")
     got = record.app_address(cast)
     check(got.get("onion") is True and got.get("apex") is False, "app_address: an onion address is one, without --apex (%s)" % got)
+    with open(cast, "w") as f:   # a name AND Tor: the line names the onion address last, in *Second way in: Tor*
+        f.write('{"version": 2}\n' + json.dumps([1.0, "o", "./selfprivacy app --domain cold-pine-1234.trycloudflare.com --apex --token \"$TOKEN\"\r\n"
+                                                 "== 20/20 Second way in: Tor ==\r\n./selfprivacy app --domain " + "a" * 56 + ".onion --token \"$TOKEN\"\r\n"]) + "\n")
+    got = record.app_address(cast)
+    check(got == {"domain": "cold-pine-1234.trycloudflare.com", "apex": True, "onion": False},
+          "app_address: a server with a name and Tor — the name, though the onion address was named after it (%s)" % got)
     with open(cast, "w") as f:
         f.write('{"version": 2}\n' + json.dumps([1.0, "o", "the line stopped before its end\r\n"]) + "\n")
     check(record.app_address(cast) == {}, "app_address: nothing named = {}")

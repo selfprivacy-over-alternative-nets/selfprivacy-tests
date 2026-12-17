@@ -359,6 +359,7 @@ ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|\x1b
 def app_address(cast):
     """The address the install line named for the app at its end — `./selfprivacy app --domain <host> [--apex|--no-apex] …` in its *Commands
     for this server* (req 201) —, read from the recorded terminal: {"domain", "apex", "onion"}, or {} when the line did not get there.
+    The last name it gave; its onion address only where it gave no name (a server reached over Tor alone).
     A route names the server (the quick tunnel's random name, the onion address): the app of that recording is built for THAT, as a
     person would build it, not for the placeholder the stick was written with."""
     text = []
@@ -371,11 +372,12 @@ def app_address(cast):
                 continue
             if len(e) == 3 and e[1] == "o":
                 text.append(e[2])
-    last = None
-    for last in re.finditer(r"\./(?:selfprivacy|dash) app --domain (\S+)(?: (--apex|--no-apex))?", ANSI.sub("", "".join(text))):
-        pass
-    if not last:
+    named = list(re.finditer(r"\./(?:selfprivacy|dash) app --domain (\S+)(?: (--apex|--no-apex))?", ANSI.sub("", "".join(text))))
+    if not named:
         return {}
+    # a server with a name AND Tor names both — the name in *Commands for this server*, the onion address after it in *Second way
+    # in: Tor* (2026-12-17: app-trycf-tor was built for the placeholder, the onion having been named last): the name, then
+    last = ([m for m in named if not m.group(1).endswith(".onion")] or named)[-1]
     dom = last.group(1)
     return {"domain": dom, "apex": last.group(2) == "--apex", "onion": dom.endswith(".onion")}
 
