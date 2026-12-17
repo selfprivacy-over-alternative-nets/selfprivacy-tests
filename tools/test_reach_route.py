@@ -20,10 +20,20 @@ check("nonexistent name -> []", d._doh("no-such-host-7f3a9.invalid", "A") == [])
 check("/etc/hosts name (theory7) is NOT resolved via hosts", "127.0.0.1" not in d._doh("theory7", "A"))
 print("== 1b. live: TLS precheck codes (dash refuses on curl 35/51/58/60/77)")
 TLS_BAD = (35, 51, 58, 60, 77)
+# a host that gives no answer (name not found, no connection, not within 20 s) gives no TLS verdict: badssl.com's hosts do that at
+# times (2026-12-17: untrusted-root, from GitHub's runners and from here) — such a one is not counted; at least 2 of its 4 bad
+# certificates must still be refused, so a badssl.com that is down altogether still fails this test
+NO_ANSWER = (6, 7, 28)
+verdicts = 0
 for host, want_bad in [("one.one.one.one", False), ("expired.badssl.com", True), ("self-signed.badssl.com", True),
                        ("wrong.host.badssl.com", True), ("untrusted-root.badssl.com", True)]:
     r = d._sh(f"curl -sS -o /dev/null --max-time 20 https://{host}/", timeout=30)
+    if want_bad and r.returncode in NO_ANSWER:
+        print(f"SKIP TLS {host}: no answer from the network (curl exit {r.returncode}) — no TLS verdict, not counted")
+        continue
+    verdicts += want_bad
     check(f"TLS {host}: {'refused' if want_bad else 'accepted'}", (r.returncode in TLS_BAD) == want_bad, f"curl exit {r.returncode}")
+check("at least 2 of badssl.com's 4 bad certificates gave a TLS verdict", verdicts >= 2, f"{verdicts} of 4")
 
 print("== 2. every decision branch, canned box answers")
 def run_case(row_id, domain, A, AAAA, box_answers):
