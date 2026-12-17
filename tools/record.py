@@ -14,7 +14,7 @@ server whose screen is recorded too, with made-up values. One command makes them
     ./dash record status                     which recordings are older than the code on GitHub
 
 What one recording is (kind `install`):
-  1. a fresh workspace: dev-dashboard, Manager and the API cloned from GitHub side by side (under ~/.cache/sp-rec/ws), at GitHub's
+  1. a fresh workspace: the installer (Manager), the API and the tests cloned from GitHub side by side (under ~/.cache/sp-rec/ws), at GitHub's
      main — the code a new user gets, and the code the install line itself insists on;
   2. the "server": a VirtualBox VM with a blank disk (tools/rec_vm.sh), switched on by the chain's own hook once the stick's image
      is written (SP_STICK_FILE / SP_STICK_READY, as tools/test_usb_vm.sh does) — VirtualBox records its screen;
@@ -36,15 +36,31 @@ import argparse, datetime, json, os, re, secrets, shutil, socket, subprocess, sy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
+
+def _installer_dir():
+    """The installer's clone — its tools draw the recordings (rec_render.py) and ask DNS (dns_wire.py): SP_INSTALLER_DIR, else beside
+    this clone, else beside the main checkout this worktree is of (the repo split of 2026-12-17)."""
+    cands = [os.environ.get("SP_INSTALLER_DIR"), os.path.join(os.path.dirname(REPO), "Manager-Ubuntu-SelfPrivacy-Over-Tor")]
+    p = subprocess.run(["git", "-C", REPO, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True)
+    if p.returncode == 0 and p.stdout.strip():
+        cands.append(os.path.join(os.path.dirname(os.path.dirname(p.stdout.strip())), "Manager-Ubuntu-SelfPrivacy-Over-Tor"))
+    for c in cands:
+        if c and os.path.isfile(os.path.join(c, "tools", "rec_render.py")):
+            return os.path.abspath(c)
+    raise SystemExit("record.py: the installer's clone (Manager-Ubuntu-SelfPrivacy-Over-Tor) is not beside this one — clone it there, or name it in SP_INSTALLER_DIR")
+
+
+INSTALLER_TOOLS = os.path.join(_installer_dir(), "tools")
 OUT = os.path.join(REPO, "media", "recordings")
 SCENARIOS = os.path.join(REPO, "docs", "recordings", "scenarios.json")
 WORK = os.path.expanduser(os.environ.get("SP_REC_WORK", "~/.cache/sp-rec"))
 GITHUB = "https://github.com/selfprivacy-over-alternative-nets/"
-REPOS = [   # folder, GitHub name, branch — side by side, as catalog.json's project_repos expects them
-    ("dev-dashboard", "dev-dashboard", "main"),
-    ("Manager-Ubuntu-SelfPrivacy-Over-Tor", "Manager-Ubuntu-SelfPrivacy-over-alternative-nets", "main"),
+REPOS = [   # folder, GitHub name, branch — side by side, as the installer's catalog (project_repos) expects them
+    ("Manager-Ubuntu-SelfPrivacy-Over-Tor", "Manager-Ubuntu-SelfPrivacy-over-alternative-nets", "main"),   # the installer: the line is typed there
     ("selfprivacy-api", "selfprivacy-api", "main"),
+    ("selfprivacy-tor-tests", "selfprivacy-tor-tests", "main"),   # the app's flows (flutter/)
 ]
+MGR = REPOS[0][0]
 COLS, ROWS = 110, 32
 # the server's screen (FR196): as many columns as the terminal, in the console's 8 × 16 font — 110 × 35 characters, the terminal's
 # own shape (its video is 1010 × 644): side by side, the letters of both are of one size. tools/rec_vm.sh sets it, the video keeps it.
@@ -131,8 +147,9 @@ def empty_gitlinks(repo):
 
 
 def short(folder):
-    """A checkout's name as the recordings say it: dev-dashboard, backend (the Manager repo), api, app."""
-    return "backend" if folder.startswith("Manager") else "api" if folder == "selfprivacy-api" else "app" if folder.endswith(".app") else folder
+    """A checkout's name as the recordings say it: backend (the Manager repo: the installer), api, tests, app — and dev-dashboard in
+    a recording made before the repo split of 2026-12-17."""
+    return "tests" if folder == "selfprivacy-tor-tests" else "backend" if folder.startswith("Manager") else "api" if folder == "selfprivacy-api" else "app" if folder.endswith(".app") else folder
 
 
 def lsblk_shim(rw, stick):
@@ -312,7 +329,7 @@ def record_install(sc, r, a):
     say("   (it can be followed while it is made: tail -f %s — a server's install takes 10 to 40 minutes)" % cast)
     t0 = time.time()
     p = capped([sys.executable, os.path.join(HERE, "rec_term.py"), "--out", cast, "--plan", os.path.join(rw, "plan.json"), "--cols", str(COLS),
-                "--rows", str(ROWS), "--cwd", os.path.join(ws, "dev-dashboard"), "--timeout", str(int(r.get("timeout", 5400)))], mem="4G")
+                "--rows", str(ROWS), "--cwd", os.path.join(ws, MGR), "--timeout", str(int(r.get("timeout", 5400)))], mem="4G")
     rc_rec = p.returncode
     marks = {}
     if os.path.exists(cast + ".marks.json"):
@@ -367,7 +384,7 @@ def at_its_nameservers(host):
     """A route's name (the quick tunnel's) as the nameservers of its own zone answer it — trycloudflare.com's, which are
     Cloudflare's —, asked from the root down with no resolver in between (tools/dns_wire.py): its IPv4 addresses; [] while they
     say no such name or cannot be asked."""
-    sys.path.insert(0, HERE)
+    sys.path.insert(0, INSTALLER_TOOLS)
     import dns_wire
     dns = dns_wire.Dns()
     try:
@@ -394,7 +411,7 @@ def name_look(host):
     asked from this network, at this computer's resolver (at_resolver_here): behind a VPN that lets DNS go to its own resolver only
     (Mullvad, 2026-12-17: Tor was blocked here, the VPN got past it, and every nameserver of '.' was refused). The app is still given
     the address found (the pin), so a resolver that forgets the name later does not reach the app."""
-    sys.path.insert(0, HERE)
+    sys.path.insert(0, INSTALLER_TOOLS)
     import dns_wire
     try:
         dns_wire.find_zone(dns_wire.Dns(), host)
@@ -470,13 +487,13 @@ def prep_app(ws):
     """The app's code: the commit the backend repo pins, cloned from GitHub BESIDE the workspace's clones — never into the
     backend clone's submodule folder: what a recording does to the app's checkout (packages, a build) would make that clone
     a changed one, which the next install line refuses."""
-    mgr = os.path.join(ws, REPOS[1][0])
+    mgr = os.path.join(ws, MGR)
     want = git(mgr, "rev-parse", "HEAD:" + APP_SUB)
     d = os.path.join(ws, os.path.basename(APP_SUB))
     if not os.path.exists(os.path.join(d, ".git")):
         shutil.rmtree(d, ignore_errors=True)
         say("   cloning the app (selfprivacy.org.app) from GitHub …")
-        ref = os.path.join(beside(), REPOS[1][0], APP_SUB)
+        ref = os.path.join(beside(), MGR, APP_SUB)
         cmd = ["git", "clone", "-q", "--no-checkout"]
         if os.path.exists(os.path.join(ref, ".git")):
             cmd += ["--reference-if-able", ref, "--dissociate"]
@@ -560,10 +577,10 @@ def record_app(sc, r, a):
     with open(os.open(defs, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(defines, f)
     flows = r["flows"]
-    src = os.path.join(ws, "dev-dashboard", "flutter")
+    src = os.path.join(ws, "selfprivacy-tor-tests", "flutter")
     for fl in flows:
         if not os.path.isfile(os.path.join(src, fl["flow"] + "_flow_test.dart")):
-            raise SystemExit("no flow %s (dev-dashboard/flutter/%s_flow_test.dart)" % (fl["flow"], fl["flow"]))
+            raise SystemExit("no flow %s (selfprivacy-tor-tests/flutter/%s_flow_test.dart)" % (fl["flow"], fl["flow"]))
     tmp = os.path.join(WORK, "tmp", rid)          # (/tmp is memory on this computer: the build's temporary files go to the disk)
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
@@ -671,7 +688,7 @@ def record_app(sc, r, a):
     panes = []
     if parts:
         say("   rendering …")
-        p = capped([sys.executable, os.path.join(HERE, "rec_render.py"), "parts"] + parts + ["--out", out, "--name", "app"]
+        p = capped([sys.executable, os.path.join(INSTALLER_TOOLS, "rec_render.py"), "parts"] + parts + ["--out", out, "--name", "app"]
                    + (["--pointer", pfile] if pointer else []), mem="4G", capture_output=True, text=True)
         if not pointer:
             say("   %sno pointer events in the flows' log%s: the video has no pointer drawn (FR198)" % (Y, O))
@@ -713,7 +730,7 @@ def finish(sc, r, rw, heads, marks, line, exit_, rc_rec):
     cast = os.path.join(rw, "host.cast")
     panes = []
     say("   rendering …")
-    p = capped([sys.executable, os.path.join(HERE, "rec_render.py"), "term", "--cast", cast, "--out", out, "--name", "host"], mem="4G", capture_output=True, text=True)
+    p = capped([sys.executable, os.path.join(INSTALLER_TOOLS, "rec_render.py"), "term", "--cast", cast, "--out", out, "--name", "host"], mem="4G", capture_output=True, text=True)
     if p.returncode != 0:
         raise SystemExit("the terminal's recording could not be rendered:\n" + (p.stderr or p.stdout).strip())
     h = json.loads(p.stdout.strip().splitlines()[-1])
@@ -725,7 +742,7 @@ def finish(sc, r, rw, heads, marks, line, exit_, rc_rec):
         with open(lst) as f:
             first = (f.readline().split() or [None])[0]
     if first:
-        p = capped([sys.executable, os.path.join(HERE, "rec_render.py"), "frames", "--list", lst, "--dir", lst + ".d", "--out", out, "--name", "server", "--size", SCREEN],
+        p = capped([sys.executable, os.path.join(INSTALLER_TOOLS, "rec_render.py"), "frames", "--list", lst, "--dir", lst + ".d", "--out", out, "--name", "server", "--size", SCREEN],
                    mem="4G", capture_output=True, text=True)
         if p.returncode != 0:
             raise SystemExit("the server's screen could not be rendered:\n" + (p.stderr or p.stdout).strip())

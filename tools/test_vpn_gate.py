@@ -32,21 +32,41 @@ L1 = next(t for t in cat["tests"] if t.get("level") == "L1")
 REACH = next(e for e in cat["reaches"] if e["id"] == "reach.ipv6-duckdns")
 ALL = ["off", "v6", "pf", "v6pf"]
 
+# the diagram is the site's since the repo split of 2026-12-17 (dev-dashboard beside this clone; SP_SITE_DIR: elsewhere): its dash
+# compares the catalog with it — without the site, these checks are not made here (the site's CI makes them)
+import os  # noqa: E402
+
+
+def _site_alignment():
+    p = os.path.join(os.environ.get("SP_SITE_DIR") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(path))),
+                     "dev-dashboard"), "dash")
+    if not os.path.isfile(p):
+        return None
+    sl = importlib.machinery.SourceFileLoader("site_dash", p)
+    sm = importlib.util.module_from_spec(importlib.util.spec_from_loader("site_dash", sl))
+    sl.exec_module(sm)
+    return sm.diagram_alignment
+
+
+_align = _site_alignment()
+check_a = check if _align else (lambda name, *a: print("skip " + name + "  (no dev-dashboard beside this clone)"))
+_align = _align or (lambda c: [])
+
 print("== 1. the VPN toggle is a matrix axis, aligned with the diagram")
-check("the catalog matches the diagram (./dash setups --check)", d.diagram_alignment(cat) == [], d.diagram_alignment(cat))
+check_a("the catalog matches the diagram (./dash setups --check)", _align(cat) == [], _align(cat))
 check("the catalog's levels, in the diagram's order", [v["id"] for v in cat["setup_map"]["vpns"]] == ALL)
 c2 = copy.deepcopy(cat)
 next(r for r in c2["setup_map"]["reaches"] if r["id"] == "portfwd")["vpns"] = ALL
-check("a reach whose VPN choices differ from the diagram's is a mismatch", any("Reach=portfwd: diagram VPN choices" in m for m in d.diagram_alignment(c2)))
+check_a("a reach whose VPN choices differ from the diagram's is a mismatch", any("Reach=portfwd: diagram VPN choices" in m for m in _align(c2)))
 c2 = copy.deepcopy(cat)
 next(m for m in c2["setup_map"]["methods"] if m["id"] == "vm")["vpns"] = ALL
-check("an install method whose VPN choices differ is a mismatch", any("Install=vm: diagram VPN choices" in m for m in d.diagram_alignment(c2)))
+check_a("an install method whose VPN choices differ is a mismatch", any("Install=vm: diagram VPN choices" in m for m in _align(c2)))
 c2 = copy.deepcopy(cat)
 c2["setup_map"]["vpns"][1]["label"] = "Some VPN"
-check("a level's label that differs is a mismatch", any("toggle 'vpn'" in m for m in d.diagram_alignment(c2)))
+check_a("a level's label that differs is a mismatch", any("toggle 'vpn'" in m for m in _align(c2)))
 c2 = copy.deepcopy(cat)
 c2["setup_map"]["vpns"].reverse()
-check("the diagram's default (no VPN) must be the catalog's first entry", any("default" in m and "'vpn'" in m for m in d.diagram_alignment(c2)))
+check_a("the diagram's default (no VPN) must be the catalog's first entry", any("default" in m and "'vpn'" in m for m in _align(c2)))
 
 print("== 2. where the diagram offers it: Direct IPv6 (all four) and Port-forward (three), the box views")
 check("ipv6 on usb-0a: the four levels", d.vpns_of("ipv6", "usb-0a", cat) == ALL)

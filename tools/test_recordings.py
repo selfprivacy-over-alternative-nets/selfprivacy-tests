@@ -20,6 +20,8 @@ import json, os, shutil, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
+from tools import record as _rec   # (the installer's clone: rec_render.py is there)
+RENDER = os.path.join(_rec.INSTALLER_TOOLS, "rec_render.py")
 bad = 0
 
 
@@ -123,7 +125,7 @@ def test_render(tmp):
     with open(lst, "w") as f:   # red 1 s, green 3.5 s, blue 5.5 s
         f.write("\n".join(["1000.0 000001.png", "1000.5 000001.png", "1001.0 000003.png", "1001.5 000003.png", "1004.0 000003.png",
                            "1004.5 000007.png", "1005.0 000007.png", "1009.5 000007.png"]) + "\n")
-    p = subprocess.run([sys.executable, os.path.join(HERE, "rec_render.py"), "frames", "--list", lst, "--dir", d, "--out", out, "--name", "server", "--preview-seconds", "5"],
+    p = subprocess.run([sys.executable, RENDER, "frames", "--list", lst, "--dir", d, "--out", out, "--name", "server", "--preview-seconds", "5"],
                        capture_output=True, text=True)
     check(p.returncode == 0, "frames: renders (%s)" % (p.stderr.strip()[-200:] or "ok"))
     if p.returncode == 0:
@@ -149,7 +151,7 @@ def test_render(tmp):
     lst2 = os.path.join(tmp, "s2.frames")
     with open(lst2, "w") as f:   # firmware 1 s, the installer 2 s, the installed system 2.5 s
         f.write("\n".join(["2000.0 000001.png", "2001.0 000002.png", "2003.0 000003.png", "2005.0 000003.png"]) + "\n")
-    p = subprocess.run([sys.executable, os.path.join(HERE, "rec_render.py"), "frames", "--list", lst2, "--dir", d2, "--out", out2, "--name", "server",
+    p = subprocess.run([sys.executable, RENDER, "frames", "--list", lst2, "--dir", d2, "--out", out2, "--name", "server",
                         "--size", "880x560", "--preview-seconds", "3"], capture_output=True, text=True)
     check(p.returncode == 0, "frames at the console's size: renders (%s)" % (p.stderr.strip()[-200:] or "ok"))
     if p.returncode == 0:
@@ -174,7 +176,7 @@ def test_render(tmp):
        "-filter_complex", "[0][1][2]concat=n=3:v=1:a=0", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p", dark)
     dspan = record.visible(dark, 0.0, 7.0)
     check(dspan is not None and abs(dspan[0] - 2.0) < 0.4 and abs(dspan[1] - 5.0) < 0.4, "a window with a dark theme is not taken for the empty screen (%s)" % (dspan,))
-    p = subprocess.run([sys.executable, os.path.join(HERE, "rec_render.py"), "parts", "--part", "%s:%.2f:%.2f" % (cap, span[0], span[1]), "--part", "%s:2.5:4.5" % cap,
+    p = subprocess.run([sys.executable, RENDER, "parts", "--part", "%s:%.2f:%.2f" % (cap, span[0], span[1]), "--part", "%s:2.5:4.5" % cap,
                         "--out", out, "--name", "app", "--preview-seconds", "5"], capture_output=True, text=True)
     check(p.returncode == 0, "parts: renders (%s)" % (p.stderr.strip()[-200:] or "ok"))
     if p.returncode == 0:
@@ -186,7 +188,7 @@ def test_render(tmp):
     with open(ev, "w") as f:
         json.dump([[3.0, "down", 100, 80], [3.01, "up", 100, 80], [4.0, "down", 250, 180], [4.01, "up", 250, 180], [9.0, "down", 10, 10]], f)
     pout = os.path.join(tmp, "ptr")
-    p = subprocess.run([sys.executable, os.path.join(HERE, "rec_render.py"), "parts", "--part", "%s:2.0:5.0" % cap, "--out", pout, "--name", "app",
+    p = subprocess.run([sys.executable, RENDER, "parts", "--part", "%s:2.0:5.0" % cap, "--out", pout, "--name", "app",
                         "--preview-seconds", "5", "--pointer", ev], capture_output=True, text=True)
     check(p.returncode == 0 and "drawn on" in p.stderr, "parts --pointer: renders (%s)" % (p.stderr.strip()[-200:] or "ok"))
     if p.returncode == 0:
@@ -196,7 +198,10 @@ def test_render(tmp):
         check(g(1.0, 120, 80) > 100 and g(1.0, 300, 220) < 50, "parts --pointer: the click at 3.0 s of the file is at 1.0 s of the video, a yellow ring round (100, 80); none far from it (%d / %d)"
               % (g(1.0, 120, 80), g(1.0, 300, 220)))
         check(g(2.0, 270, 180) > 100 and g(2.0, 120, 80) < 50, "parts --pointer: the next click — the pointer went there (%d / %d)" % (g(2.0, 270, 180), g(2.0, 120, 80)))
-    from tools import rec_render as RR
+    import importlib.util as _iu
+    _sp = _iu.spec_from_file_location("rec_render", RENDER)
+    RR = _iu.module_from_spec(_sp)
+    _sp.loader.exec_module(RR)
     seg = RR.pointer_segments([[3.0, "down", 100, 80], [3.01, "up", 100, 80], [7.0, "down", 50, 50]], [(2.0, 5.0), (6.0, 8.0)])
     a, b = RR.pointer_at(seg, 0.0, 320, 240), RR.pointer_at(seg, 1.0 - RR.GLIDE / 2, 320, 240)
     c, d = RR.pointer_at(seg, 1.0 + RR.FLASH / 2, 320, 240), RR.pointer_at(seg, 2.9, 320, 240)
@@ -210,7 +215,7 @@ def test_render(tmp):
     agg = shutil.which("agg") or (os.path.expanduser("~/.local/bin/agg") if os.access(os.path.expanduser("~/.local/bin/agg"), os.X_OK) else None)
     cast = os.path.join(tmp, "t.cast")
     if agg and os.path.exists(cast):
-        p = subprocess.run([sys.executable, os.path.join(HERE, "rec_render.py"), "term", "--cast", cast, "--out", out, "--name", "host", "--preview-seconds", "5"],
+        p = subprocess.run([sys.executable, RENDER, "term", "--cast", cast, "--out", out, "--name", "host", "--preview-seconds", "5"],
                            capture_output=True, text=True)
         check(p.returncode == 0, "term: the terminal's recording renders, not re-timed (%s)" % (p.stderr.strip()[-200:] or "ok"))
     else:
@@ -223,9 +228,13 @@ def test_record(tmp):
     sc = record.load_scenarios()
     ids = [r["id"] for r in sc["recordings"]]
     check(len(ids) == len(set(ids)) and all(__import__("re").match(r"^[a-z0-9-]+$", i) for i in ids), "scenarios.json: every recording has its own id (%s)" % ", ".join(ids))
-    diagram = json.load(open(os.path.join(REPO, "docs", "diagrams", "setup-map.json")))
-    toggles = {t["id"]: [o["value"] if isinstance(o, dict) else o for o in t.get("options", [])] for t in diagram["meta"]["toggles"]}
-    nodes = {n["id"] for n in diagram["nodes"]}
+    # the setup diagram is the site's (dev-dashboard, beside this clone; SP_SITE_DIR: elsewhere): `show` is checked against it there
+    _dj = os.path.join(os.environ.get("SP_SITE_DIR") or os.path.join(os.path.dirname(REPO), "dev-dashboard"), "docs", "diagrams", "setup-map.json")
+    diagram = json.load(open(_dj)) if os.path.isfile(_dj) else None
+    if diagram is None:
+        print("note: no setup diagram beside this clone (dev-dashboard, or SP_SITE_DIR) — each recording's `show` is not compared with it")
+    toggles = {t["id"]: [o["value"] if isinstance(o, dict) else o for o in t.get("options", [])] for t in diagram["meta"]["toggles"]} if diagram else None
+    nodes = {n["id"] for n in diagram["nodes"]} if diagram else None
     ok = True
     for r in sc["recordings"]:
         kind = r.get("kind", "install")
@@ -242,9 +251,9 @@ def test_record(tmp):
         ok &= set(r.get("needs", [])) <= {"tor"}
         show = r.get("show") or {}
         for k, vals in (show.get("when") or {}).items():
-            ok &= k in toggles and all(v in toggles[k] for v in vals)
+            ok &= toggles is None or (k in toggles and all(v in toggles[k] for v in vals))
         for node, pane in (show.get("screens") or {}).items():
-            ok &= node in nodes and pane in ("host", "server", "app")
+            ok &= (nodes is None or node in nodes) and pane in ("host", "server", "app")
     check(ok, "scenarios.json: each is an install line or the app on an earlier one's server; `show` names toggles, values and screens the setup diagram has")
     import glob
     flows = sorted(glob.glob(os.path.join(REPO, "flutter", "*_flow_test.dart")))
@@ -291,7 +300,7 @@ def test_record(tmp):
           "wait_name: the addresses once the name was named three times in a row (%s after %d looks)" % (got, len(seen)))
     check(record.wait_name("x.trycloudflare.com", every=0, most=0, look=lambda h: []) is None, "wait_name: never named = None")
     # name_look: the zone's own nameservers where they can be asked; this computer's resolver where they cannot (a VPN's DNS only)
-    sys.path.insert(0, record.HERE)
+    sys.path.insert(0, record.INSTALLER_TOOLS)   # (dns_wire.py is the installer's, in its clone)
     import dns_wire
     real_find = dns_wire.find_zone
 
