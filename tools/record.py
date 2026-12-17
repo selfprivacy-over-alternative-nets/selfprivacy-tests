@@ -588,7 +588,7 @@ def record_app(sc, r, a):
     os.makedirs(tmp)
     # The made-up domain is in no DNS. For the app only (https_proxy in front of its command), a forwarder on 127.0.0.1 takes a
     # connection asked for <domain> or a name under it to the virtual server; the bytes pass as they are (tools/rec_forward.py).
-    # A quick tunnel's name: to the address its own nameservers gave (pin). Never an onion address (no_proxy): the app dials that
+    # A quick tunnel's name: to the address found for it (pin: its own nameservers', or the resolver's here behind a VPN). Never an onion address (no_proxy): the app dials that
     # through Tor's SOCKS port itself, and a proxy in between would get a CONNECT inside the TLS it already opened.
     fwd_port, fwd_log = os.path.join(rw, "forward.port"), os.path.join(rw, "forward.log")
     inner = ["set -u", "export FLUTTER_SUPPRESS_ANALYTICS=true", "flutter config --enable-linux-desktop >/dev/null 2>&1",
@@ -672,7 +672,7 @@ def record_app(sc, r, a):
                 went = f.read().count("to the named server")
         except OSError:
             went = 0
-        say("   the app made %d connection(s) to %s" % (went, "the virtual server" if made_up else "the address %s's nameservers gave" % under.split("=")[0]))
+        say("   the app made %d connection(s) to %s" % (went, "the virtual server" if made_up else "the address found for %s" % under.split("=")[0]))
     parts, chapters, t, gone = [], [], 0.0, []
     for fl in flows:
         mk = marks.get(fl["flow"], {})
